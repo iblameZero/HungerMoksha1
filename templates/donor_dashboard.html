@@ -92,8 +92,10 @@
                         <div class="text-center py-4">
                             <i class="fas fa-utensils fa-3x text-muted mb-3"></i>
                             <h5>Ready to make a donation?</h5>
-                            <p class="text-muted">Click the button below to start a new donation request.</p>
-                            <a href="{{ url_for('donate') }}" class="btn btn-primary">Start Donation</a>
+                            <p class="text-muted">Help fight hunger by donating surplus food to verified NGOs in your area.</p>
+                            <a href="{{ url_for('donate') }}" class="btn btn-primary btn-lg">
+                                <i class="fas fa-plus-circle me-2"></i>Make New Donation
+                            </a>
                         </div>
                         {% endif %}
                     </div>
@@ -113,13 +115,17 @@
                                 <div class="donation-item">
                                     <div class="d-flex justify-content-between align-items-start">
                                         <div>
-                                            <h6 class="mb-1">{{ donation.meal_type }}</h6>
+                                            <h6 class="mb-1">{{ donation.food_type.replace('_', ' ').title() }}</h6>
                                             <small class="text-muted">
-                                                <i class="fas fa-map-marker-alt me-1"></i>{{ donation.pickup_location }}
+                                                <i class="fas fa-map-marker-alt me-1"></i>{{ donation.pickup_address }}
                                             </small>
                                             <br>
                                             <small class="text-muted">
                                                 <i class="fas fa-clock me-1"></i>{{ donation.pickup_time.strftime('%Y-%m-%d %H:%M') }}
+                                            </small>
+                                            <br>
+                                            <small class="text-muted">
+                                                <i class="fas fa-calendar-alt me-1"></i>Best before: {{ donation.best_before_date.strftime('%Y-%m-%d') }}
                                             </small>
                                         </div>
                                         <div class="text-end">
@@ -131,7 +137,7 @@
                                                 <span class="badge bg-secondary">{{ donation.status.title() }}</span>
                                             {% endif %}
                                             <br>
-                                            <small class="text-muted">{{ donation.quantity }} servings</small>
+                                            <small class="text-muted">{{ donation.quantity }} {{ donation.quantity_unit }}</small>
                                         </div>
                                     </div>
                                     {% if donation.claiming_ngo %}

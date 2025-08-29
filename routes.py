@@ -1,4 +1,4 @@
-from flask import render_template, redirect, url_for, flash, request, abort
+from flask import render_template, redirect, url_for, flash, request, abort, jsonify
 from flask_login import login_user, logout_user, login_required, current_user
 from datetime import datetime, date
 from app import app, db
@@ -20,7 +20,7 @@ def login():
         if user and user.check_password(form.password.data):
             login_user(user)
             next_page = request.args.get('next')
-            flash(f'Welcome back, {user.username}!', 'success')
+            flash(f'Welcome back, {user.full_name or user.username}!', 'success')
             return redirect(next_page) if next_page else redirect(url_for('dashboard'))
         flash('Invalid email or password', 'danger')
     
@@ -45,7 +45,9 @@ def register():
         # Create new user
         user = User()
         user.username = form.username.data
+        user.full_name = form.full_name.data
         user.email = form.email.data
+        user.phone = form.phone.data
         user.role = form.role.data
         user.set_password(form.password.data)
         
@@ -93,15 +95,39 @@ def donate():
         abort(403)
     
     form = DonationForm()
+    
+    # Pre-fill donor information
+    if not form.donor_name.data:
+        form.donor_name.data = current_user.full_name or current_user.username
+    if not form.donor_phone.data:
+        form.donor_phone.data = current_user.phone
+    
     if form.validate_on_submit():
         donation = Donation()
         donation.donor_id = current_user.id
         donation.donor_name = form.donor_name.data
-        donation.pickup_location = form.pickup_location.data
-        donation.pickup_time = form.pickup_time.data
-        donation.meal_type = form.meal_type.data
+        donation.donor_phone = form.donor_phone.data
+        donation.pickup_address = form.pickup_address.data
+        
+        # Handle location data
+        if form.latitude.data and form.longitude.data:
+            donation.latitude = float(form.latitude.data)
+            donation.longitude = float(form.longitude.data)
+        
+        # Enhanced food details
+        donation.food_type = form.food_type.data
+        donation.food_description = form.food_description.data
         donation.quantity = form.quantity.data
-        donation.best_before = form.best_before.data
+        donation.quantity_unit = form.quantity_unit.data
+        
+        # Date handling - auto-generate today's date
+        donation.donation_date = date.today()
+        donation.best_before_date = form.best_before_date.data
+        
+        # Calculate expiry hours
+        days_until_expiry = (donation.best_before_date - donation.donation_date).days
+        donation.expiry_hours = days_until_expiry * 24
+        
         donation.notes = form.notes.data
         
         db.session.add(donation)
@@ -110,7 +136,7 @@ def donate():
         flash('Donation request submitted successfully!', 'success')
         return redirect(url_for('donor_dashboard'))
     
-    return render_template('donor_dashboard.html', form=form, donations=Donation.query.filter_by(donor_id=current_user.id).all())
+    return render_template('donate.html', form=form)
 
 @app.route('/ngo/dashboard')
 @login_required
@@ -127,8 +153,11 @@ def ngo_dashboard():
         flash('Your NGO registration is pending verification by admin.', 'warning')
         return render_template('ngo_dashboard.html', ngo=ngo, donations=[], pending_verification=True)
     
-    # Get available donations
-    available_donations = Donation.query.filter_by(status='available').order_by(Donation.created_at.desc()).all()
+    # Get available donations (not expired)
+    available_donations = Donation.query.filter_by(status='available').filter(
+        Donation.best_before_date >= date.today()
+    ).order_by(Donation.created_at.desc()).all()
+    
     claimed_donations = Donation.query.filter_by(claimed_by_ngo_id=ngo.id).order_by(Donation.claimed_at.desc()).all()
     
     return render_template('ngo_dashboard.html', ngo=ngo, available_donations=available_donations, claimed_donations=claimed_donations)
@@ -150,9 +179,17 @@ def ngo_register():
         ngo.user_id = current_user.id
         ngo.name = form.name.data
         ngo.registration_number = form.registration_number.data
-        ngo.address = form.address.data
+        ngo.email = form.email.data
         ngo.phone = form.phone.data
+        ngo.address = form.address.data
+        
+        # Handle location data
+        if form.latitude.data and form.longitude.data:
+            ngo.latitude = float(form.latitude.data)
+            ngo.longitude = float(form.longitude.data)
+        
         ngo.description = form.description.data
+        ngo.food_types_accepted = form.food_types_accepted.data
         
         db.session.add(ngo)
         db.session.commit()
@@ -160,7 +197,7 @@ def ngo_register():
         flash('NGO registration submitted! Please wait for admin verification.', 'success')
         return redirect(url_for('ngo_dashboard'))
     
-    return render_template('ngo_dashboard.html', form=form, show_registration=True)
+    return render_template('ngo_register.html', form=form)
 
 @app.route('/ngo/claim/<int:donation_id>')
 @login_required
@@ -176,6 +213,13 @@ def claim_donation(donation_id):
     donation = Donation.query.get_or_404(donation_id)
     if donation.status != 'available':
         flash('Donation is no longer available', 'warning')
+        return redirect(url_for('ngo_dashboard'))
+    
+    # Check if donation is expired
+    if donation.is_expired():
+        donation.status = 'expired'
+        db.session.commit()
+        flash('This donation has expired', 'warning')
         return redirect(url_for('ngo_dashboard'))
     
     donation.status = 'claimed'
@@ -227,6 +271,13 @@ def contact():
         return redirect(url_for('contact'))
     
     return render_template('contact.html', form=form)
+
+# API endpoint for location detection
+@app.route('/api/location', methods=['POST'])
+def save_location():
+    data = request.get_json()
+    # This endpoint can be used by JavaScript to save GPS coordinates
+    return jsonify({'status': 'success'})
 
 @app.errorhandler(404)
 def not_found_error(error):

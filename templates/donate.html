@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Make Donation - HungerMoksha{% endblock %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <div class="dashboard-header">
+                    <h1 class="text-white">Make a Food Donation</h1>
+                    <p class="text-light mb-0">Help fight hunger in your community</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card dashboard-card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-heart me-2"></i>Donation Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" id="donationForm">
+                            {{ form.hidden_tag() }}
+                            
+                            <!-- Donor Information -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <h6 class="text-primary mb-3"><i class="fas fa-user me-2"></i>Your Information</h6>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        {{ form.donor_name.label(class="form-label") }}
+                                        {{ form.donor_name(class="form-control") }}
+                                        {% if form.donor_name.errors %}
+                                            <div class="text-danger small">{{ form.donor_name.errors[0] }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        {{ form.donor_phone.label(class="form-label") }}
+                                        {{ form.donor_phone(class="form-control") }}
+                                        {% if form.donor_phone.errors %}
+                                            <div class="text-danger small">{{ form.donor_phone.errors[0] }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Location Information -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <h6 class="text-primary mb-3"><i class="fas fa-map-marker-alt me-2"></i>Pickup Location</h6>
+                                </div>
+                                <div class="col-12">
+                                    <div class="mb-3">
+                                        {{ form.pickup_address.label(class="form-label") }}
+                                        <div class="input-group">
+                                            {{ form.pickup_address(class="form-control") }}
+                                            <button type="button" class="btn btn-outline-primary" id="detectLocationBtn">
+                                                <i class="fas fa-crosshairs me-2"></i>Use My Location
+                                            </button>
+                                        </div>
+                                        {% if form.pickup_address.errors %}
+                                            <div class="text-danger small">{{ form.pickup_address.errors[0] }}</div>
+                                        {% endif %}
+                                        <small class="text-muted">Enter full address or click "Use My Location" for GPS detection</small>
+                                        {{ form.latitude() }}
+                                        {{ form.longitude() }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Food Details -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <h6 class="text-primary mb-3"><i class="fas fa-utensils me-2"></i>Food Details</h6>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        {{ form.food_type.label(class="form-label") }}
+                                        {{ form.food_type(class="form-select") }}
+                                        {% if form.food_type.errors %}
+                                            <div class="text-danger small">{{ form.food_type.errors[0] }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        {{ form.quantity.label(class="form-label") }}
+                                        {{ form.quantity(class="form-control", step="0.1", min="0.1") }}
+                                        {% if form.quantity.errors %}
+                                            <div class="text-danger small">{{ form.quantity.errors[0] }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        {{ form.quantity_unit.label(class="form-label") }}
+                                        {{ form.quantity_unit(class="form-select") }}
+                                        {% if form.quantity_unit.errors %}
+                                            <div class="text-danger small">{{ form.quantity_unit.errors[0] }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="mb-3">
+                                        {{ form.food_description.label(class="form-label") }}
+                                        {{ form.food_description(class="form-control") }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Date Information -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <h6 class="text-primary mb-3"><i class="fas fa-calendar-alt me-2"></i>Date Information</h6>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Donation Date</label>
+                                        <input type="text" class="form-control" value="{{ moment().format('YYYY-MM-DD') }}" readonly>
+                                        <small class="text-muted">Today's date (auto-generated)</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        {{ form.best_before_date.label(class="form-label") }}
+                                        {{ form.best_before_date(class="form-control") }}
+                                        {% if form.best_before_date.errors %}
+                                            <div class="text-danger small">{{ form.best_before_date.errors[0] }}</div>
+                                        {% endif %}
+                                        <small class="text-muted">When does the food expire?</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Additional Notes -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <h6 class="text-primary mb-3"><i class="fas fa-sticky-note me-2"></i>Additional Information</h6>
+                                    <div class="mb-3">
+                                        {{ form.notes.label(class="form-label") }}
+                                        {{ form.notes(class="form-control") }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                        <a href="{{ url_for('donor_dashboard') }}" class="btn btn-outline-secondary me-md-2">
+                                            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                                        </a>
+                                        {{ form.submit(class="btn btn-primary") }}
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Location detection functionality
+document.getElementById('detectLocationBtn').addEventListener('click', function() {
+    if (navigator.geolocation) {
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Getting Location...';
+        this.disabled = true;
+        
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+                
+                // Set hidden fields
+                document.getElementById('latitude').value = lat;
+                document.getElementById('longitude').value = lon;
+                
+                // Reverse geocoding to get address
+                fetch(`https://api.opencagedata.com/geocode/v1/json?q=${lat}+${lon}&key=YOUR_API_KEY`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.results && data.results.length > 0) {
+                            document.getElementById('pickup_address').value = data.results[0].formatted;
+                        }
+                    })
+                    .catch(err => console.log('Geocoding error:', err));
+                
+                this.innerHTML = '<i class="fas fa-check me-2"></i>Location Detected';
+                this.classList.remove('btn-outline-primary');
+                this.classList.add('btn-success');
+            },
+            (error) => {
+                alert('Unable to get your location. Please enter address manually.');
+                this.innerHTML = '<i class="fas fa-crosshairs me-2"></i>Use My Location';
+                this.disabled = false;
+            }
+        );
+    } else {
+        alert('Geolocation is not supported by this browser.');
+    }
+});
+
+// Auto-set today's date display
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    const todayFormatted = new Date().toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+    document.querySelector('input[readonly]').value = todayFormatted;
+    
+    // Set minimum date for best before field
+    document.getElementById('best_before_date').min = today;
+});
+</script>
+{% endblock %}

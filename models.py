@@ -1,5 +1,4 @@
 from datetime import datetime
-from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from app import db
@@ -11,6 +10,11 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
+    full_name = db.Column(db.String(200))
+    phone = db.Column(db.String(20))
+    address = db.Column(db.Text)
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
     role = db.Column(db.String(20), nullable=False, default='donor')  # donor, ngo, admin
     verified = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -37,7 +41,11 @@ class NGO(db.Model):
     registration_number = db.Column(db.String(100), unique=True, nullable=False)
     address = db.Column(db.Text, nullable=False)
     phone = db.Column(db.String(20), nullable=False)
+    email = db.Column(db.String(120))
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
     description = db.Column(db.Text)
+    food_types_accepted = db.Column(db.Text)  # JSON string of accepted food types
     verified = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
@@ -53,16 +61,35 @@ class Donation(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     donor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     donor_name = db.Column(db.String(100), nullable=False)
-    pickup_location = db.Column(db.String(200), nullable=False)
+    donor_phone = db.Column(db.String(20))
+    pickup_address = db.Column(db.Text, nullable=False)
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
     pickup_time = db.Column(db.DateTime, nullable=False)
-    meal_type = db.Column(db.String(100), nullable=False)
-    quantity = db.Column(db.Integer, nullable=False)
-    best_before = db.Column(db.Date, nullable=False)
-    status = db.Column(db.String(20), default='available')  # available, claimed, completed
+    
+    # Enhanced food details
+    food_type = db.Column(db.String(100), nullable=False)  # dropdown value
+    food_description = db.Column(db.Text)
+    quantity = db.Column(db.Float, nullable=False)
+    quantity_unit = db.Column(db.String(20), nullable=False)  # kg, grams, liters, packets, etc.
+    
+    # Date handling
+    donation_date = db.Column(db.Date, default=datetime.utcnow().date())
+    best_before_date = db.Column(db.Date, nullable=False)
+    expiry_hours = db.Column(db.Integer)  # hours until expiry
+    
+    # Status and claiming
+    status = db.Column(db.String(20), default='available')  # available, claimed, completed, expired
     claimed_by_ngo_id = db.Column(db.Integer, db.ForeignKey('ngos.id'), nullable=True)
     claimed_at = db.Column(db.DateTime, nullable=True)
+    completed_at = db.Column(db.DateTime, nullable=True)
+    
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     notes = db.Column(db.Text)
     
     def __repr__(self):
-        return f'<Donation {self.meal_type} by {self.donor_name}>'
+        return f'<Donation {self.food_type} by {self.donor_name}>'
+    
+    def is_expired(self):
+        """Check if donation has passed best before date"""
+        return datetime.utcnow().date() > self.best_before_date
