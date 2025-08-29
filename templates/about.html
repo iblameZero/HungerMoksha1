@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}About - HungerMoksha{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="text-center mb-5">
+                <h1 class="display-4 text-primary mb-4">About HungerMoksha</h1>
+                <p class="lead">Fighting hunger, one meal at a time</p>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="text-primary mb-3">Our Mission</h3>
+                    <p>HungerMoksha is dedicated to reducing food waste and fighting hunger by connecting food donors with verified NGOs. Our platform makes it easy for individuals, restaurants, and organizations to donate surplus food to those who need it most.</p>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="text-primary mb-3">How It Works</h3>
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <div class="icon-circle bg-primary text-white mb-3">
+                                    <i class="fas fa-utensils"></i>
+                                </div>
+                                <h5>1. Donate</h5>
+                                <p>Submit details about your surplus food including location, quantity, and pickup timing.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <div class="icon-circle bg-primary text-white mb-3">
+                                    <i class="fas fa-search"></i>
+                                </div>
+                                <h5>2. Match</h5>
+                                <p>Our system connects your donation with verified NGOs in your area who can collect the food.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <div class="icon-circle bg-primary text-white mb-3">
+                                    <i class="fas fa-hands-helping"></i>
+                                </div>
+                                <h5>3. Impact</h5>
+                                <p>NGOs collect and distribute the food to those in need, creating real impact in your community.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="text-primary mb-3">Why Choose HungerMoksha?</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Verified NGO partners</li>
+                                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Easy donation process</li>
+                                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Real-time tracking</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Secure platform</li>
+                                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Community impact</li>
+                                <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Zero waste goals</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="text-primary mb-3">Join Our Community</h3>
+                    <p>Whether you're a donor looking to make a difference or an NGO seeking to help those in need, HungerMoksha provides the platform to create meaningful impact in your community.</p>
+                    
+                    {% if not current_user.is_authenticated %}
+                    <div class="text-center mt-4">
+                        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg me-3">Get Started</a>
+                        <a href="{{ url_for('contact') }}" class="btn btn-outline-primary btn-lg">Contact Us</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

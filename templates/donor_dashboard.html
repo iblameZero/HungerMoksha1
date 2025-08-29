@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Donor Dashboard - HungerMoksha{% endblock %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <div class="dashboard-header">
+                    <h1 class="text-white">Donor Dashboard</h1>
+                    <p class="text-light mb-0">Welcome, {{ current_user.username }}!</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <!-- Donation Form Card -->
+            <div class="col-lg-6">
+                <div class="card dashboard-card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Make a Donation</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if form %}
+                        <form method="POST">
+                            {{ form.hidden_tag() }}
+                            
+                            <div class="mb-3">
+                                {{ form.donor_name.label(class="form-label") }}
+                                {{ form.donor_name(class="form-control", value=current_user.username if not form.donor_name.data else form.donor_name.data) }}
+                                {% if form.donor_name.errors %}
+                                    <div class="text-danger small">{{ form.donor_name.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                {{ form.pickup_location.label(class="form-label") }}
+                                {{ form.pickup_location(class="form-control", placeholder="e.g., 123 Main St, City") }}
+                                {% if form.pickup_location.errors %}
+                                    <div class="text-danger small">{{ form.pickup_location.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                {{ form.pickup_time.label(class="form-label") }}
+                                {{ form.pickup_time(class="form-control") }}
+                                {% if form.pickup_time.errors %}
+                                    <div class="text-danger small">{{ form.pickup_time.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        {{ form.meal_type.label(class="form-label") }}
+                                        {{ form.meal_type(class="form-control", placeholder="e.g., Cooked Rice") }}
+                                        {% if form.meal_type.errors %}
+                                            <div class="text-danger small">{{ form.meal_type.errors[0] }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        {{ form.quantity.label(class="form-label") }}
+                                        {{ form.quantity(class="form-control", placeholder="Number of servings") }}
+                                        {% if form.quantity.errors %}
+                                            <div class="text-danger small">{{ form.quantity.errors[0] }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                {{ form.best_before.label(class="form-label") }}
+                                {{ form.best_before(class="form-control") }}
+                                {% if form.best_before.errors %}
+                                    <div class="text-danger small">{{ form.best_before.errors[0] }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                {{ form.notes.label(class="form-label") }}
+                                {{ form.notes(class="form-control", rows="3", placeholder="Any special instructions or notes") }}
+                            </div>
+                            
+                            <div class="d-grid">
+                                {{ form.submit(class="btn btn-primary") }}
+                            </div>
+                        </form>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-utensils fa-3x text-muted mb-3"></i>
+                            <h5>Ready to make a donation?</h5>
+                            <p class="text-muted">Click the button below to start a new donation request.</p>
+                            <a href="{{ url_for('donate') }}" class="btn btn-primary">Start Donation</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Donation History Card -->
+            <div class="col-lg-6">
+                <div class="card dashboard-card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-history me-2"></i>Your Donations</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if donations %}
+                            <div class="donation-list">
+                                {% for donation in donations %}
+                                <div class="donation-item">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">{{ donation.meal_type }}</h6>
+                                            <small class="text-muted">
+                                                <i class="fas fa-map-marker-alt me-1"></i>{{ donation.pickup_location }}
+                                            </small>
+                                            <br>
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock me-1"></i>{{ donation.pickup_time.strftime('%Y-%m-%d %H:%M') }}
+                                            </small>
+                                        </div>
+                                        <div class="text-end">
+                                            {% if donation.status == 'available' %}
+                                                <span class="badge bg-success">Available</span>
+                                            {% elif donation.status == 'claimed' %}
+                                                <span class="badge bg-warning">Claimed</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ donation.status.title() }}</span>
+                                            {% endif %}
+                                            <br>
+                                            <small class="text-muted">{{ donation.quantity }} servings</small>
+                                        </div>
+                                    </div>
+                                    {% if donation.claiming_ngo %}
+                                    <div class="mt-2">
+                                        <small class="text-info">
+                                            <i class="fas fa-hand-holding-heart me-1"></i>
+                                            Claimed by {{ donation.claiming_ngo.name }}
+                                        </small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                                <h5>No donations yet</h5>
+                                <p class="text-muted">Your donation history will appear here once you make your first donation.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

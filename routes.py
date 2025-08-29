@@ -1,0 +1,240 @@
+from flask import render_template, redirect, url_for, flash, request, abort
+from flask_login import login_user, logout_user, login_required, current_user
+from datetime import datetime, date
+from app import app, db
+from models import User, Donation, NGO
+from forms import LoginForm, RegisterForm, DonationForm, NGORegistrationForm, ContactForm
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    
+    form = LoginForm()
+    if form.validate_on_submit():
+        user = User.query.filter_by(email=form.email.data).first()
+        if user and user.check_password(form.password.data):
+            login_user(user)
+            next_page = request.args.get('next')
+            flash(f'Welcome back, {user.username}!', 'success')
+            return redirect(next_page) if next_page else redirect(url_for('dashboard'))
+        flash('Invalid email or password', 'danger')
+    
+    return render_template('login.html', form=form)
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    
+    form = RegisterForm()
+    if form.validate_on_submit():
+        # Check if user already exists
+        if User.query.filter_by(email=form.email.data).first():
+            flash('Email already registered', 'danger')
+            return render_template('register.html', form=form)
+        
+        if User.query.filter_by(username=form.username.data).first():
+            flash('Username already taken', 'danger')
+            return render_template('register.html', form=form)
+        
+        # Create new user
+        user = User(
+            username=form.username.data,
+            email=form.email.data,
+            role=form.role.data
+        )
+        user.set_password(form.password.data)
+        
+        db.session.add(user)
+        db.session.commit()
+        
+        flash('Registration successful! Please log in.', 'success')
+        return redirect(url_for('login'))
+    
+    return render_template('register.html', form=form)
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash('You have been logged out', 'info')
+    return redirect(url_for('index'))
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    if current_user.role == 'donor':
+        return redirect(url_for('donor_dashboard'))
+    elif current_user.role == 'ngo':
+        return redirect(url_for('ngo_dashboard'))
+    elif current_user.role == 'admin':
+        return redirect(url_for('admin_dashboard'))
+    else:
+        flash('Invalid user role', 'danger')
+        return redirect(url_for('index'))
+
+@app.route('/donor/dashboard')
+@login_required
+def donor_dashboard():
+    if current_user.role != 'donor':
+        abort(403)
+    
+    donations = Donation.query.filter_by(donor_id=current_user.id).order_by(Donation.created_at.desc()).all()
+    return render_template('donor_dashboard.html', donations=donations)
+
+@app.route('/donor/donate', methods=['GET', 'POST'])
+@login_required
+def donate():
+    if current_user.role != 'donor':
+        abort(403)
+    
+    form = DonationForm()
+    if form.validate_on_submit():
+        donation = Donation(
+            donor_id=current_user.id,
+            donor_name=form.donor_name.data,
+            pickup_location=form.pickup_location.data,
+            pickup_time=form.pickup_time.data,
+            meal_type=form.meal_type.data,
+            quantity=form.quantity.data,
+            best_before=form.best_before.data,
+            notes=form.notes.data
+        )
+        
+        db.session.add(donation)
+        db.session.commit()
+        
+        flash('Donation request submitted successfully!', 'success')
+        return redirect(url_for('donor_dashboard'))
+    
+    return render_template('donor_dashboard.html', form=form, donations=Donation.query.filter_by(donor_id=current_user.id).all())
+
+@app.route('/ngo/dashboard')
+@login_required
+def ngo_dashboard():
+    if current_user.role != 'ngo':
+        abort(403)
+    
+    # Check if NGO profile exists and is verified
+    ngo = NGO.query.filter_by(user_id=current_user.id).first()
+    if not ngo:
+        return redirect(url_for('ngo_register'))
+    
+    if not ngo.verified:
+        flash('Your NGO registration is pending verification by admin.', 'warning')
+        return render_template('ngo_dashboard.html', ngo=ngo, donations=[], pending_verification=True)
+    
+    # Get available donations
+    available_donations = Donation.query.filter_by(status='available').order_by(Donation.created_at.desc()).all()
+    claimed_donations = Donation.query.filter_by(claimed_by_ngo_id=ngo.id).order_by(Donation.claimed_at.desc()).all()
+    
+    return render_template('ngo_dashboard.html', ngo=ngo, available_donations=available_donations, claimed_donations=claimed_donations)
+
+@app.route('/ngo/register', methods=['GET', 'POST'])
+@login_required
+def ngo_register():
+    if current_user.role != 'ngo':
+        abort(403)
+    
+    # Check if NGO already registered
+    existing_ngo = NGO.query.filter_by(user_id=current_user.id).first()
+    if existing_ngo:
+        return redirect(url_for('ngo_dashboard'))
+    
+    form = NGORegistrationForm()
+    if form.validate_on_submit():
+        ngo = NGO(
+            user_id=current_user.id,
+            name=form.name.data,
+            registration_number=form.registration_number.data,
+            address=form.address.data,
+            phone=form.phone.data,
+            description=form.description.data
+        )
+        
+        db.session.add(ngo)
+        db.session.commit()
+        
+        flash('NGO registration submitted! Please wait for admin verification.', 'success')
+        return redirect(url_for('ngo_dashboard'))
+    
+    return render_template('ngo_dashboard.html', form=form, show_registration=True)
+
+@app.route('/ngo/claim/<int:donation_id>')
+@login_required
+def claim_donation(donation_id):
+    if current_user.role != 'ngo':
+        abort(403)
+    
+    ngo = NGO.query.filter_by(user_id=current_user.id).first()
+    if not ngo or not ngo.verified:
+        flash('NGO not found or not verified', 'danger')
+        return redirect(url_for('ngo_dashboard'))
+    
+    donation = Donation.query.get_or_404(donation_id)
+    if donation.status != 'available':
+        flash('Donation is no longer available', 'warning')
+        return redirect(url_for('ngo_dashboard'))
+    
+    donation.status = 'claimed'
+    donation.claimed_by_ngo_id = ngo.id
+    donation.claimed_at = datetime.utcnow()
+    
+    db.session.commit()
+    
+    flash('Donation claimed successfully!', 'success')
+    return redirect(url_for('ngo_dashboard'))
+
+@app.route('/admin/dashboard')
+@login_required
+def admin_dashboard():
+    if current_user.role != 'admin':
+        abort(403)
+    
+    pending_ngos = NGO.query.filter_by(verified=False).all()
+    all_donations = Donation.query.order_by(Donation.created_at.desc()).all()
+    all_users = User.query.order_by(User.created_at.desc()).all()
+    
+    return render_template('admin_dashboard.html', pending_ngos=pending_ngos, donations=all_donations, users=all_users)
+
+@app.route('/admin/verify_ngo/<int:ngo_id>')
+@login_required
+def verify_ngo(ngo_id):
+    if current_user.role != 'admin':
+        abort(403)
+    
+    ngo = NGO.query.get_or_404(ngo_id)
+    ngo.verified = True
+    ngo.user.verified = True
+    
+    db.session.commit()
+    
+    flash(f'NGO {ngo.name} has been verified!', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+@app.route('/about')
+def about():
+    return render_template('about.html')
+
+@app.route('/contact', methods=['GET', 'POST'])
+def contact():
+    form = ContactForm()
+    if form.validate_on_submit():
+        # In a real application, you would send an email or save to database
+        flash('Thank you for your message! We will get back to you soon.', 'success')
+        return redirect(url_for('contact'))
+    
+    return render_template('contact.html', form=form)
+
+@app.errorhandler(404)
+def not_found_error(error):
+    return render_template('404.html'), 404
+
+@app.errorhandler(403)
+def forbidden_error(error):
+    return render_template('403.html'), 403

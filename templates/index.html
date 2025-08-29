@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 text-center text-white">
+                <h1 class="display-4 fw-bold mb-4">HungerMoksha</h1>
+                <p class="lead mb-4">Discover food donation opportunities tailored to your community needs. Our platform helps you find and contribute to meaningful causes based on your location and preferences.</p>
+                
+                {% if not current_user.is_authenticated %}
+                <div class="get-started-card">
+                    <h3 class="text-dark mb-4">Get Started</h3>
+                    <p class="text-muted mb-4">Create an account or log in to find food donation opportunities you're eligible for</p>
+                    
+                    <div class="d-grid gap-2 d-md-block">
+                        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Create Account</a>
+                        <a href="{{ url_for('login') }}" class="btn btn-outline-primary btn-lg">Login</a>
+                    </div>
+                </div>
+                {% else %}
+                <div class="welcome-card">
+                    <h3 class="text-dark mb-3">Welcome back, {{ current_user.username }}!</h3>
+                    <p class="text-muted mb-4">Ready to make a difference in your community</p>
+                    
+                    <div class="d-grid gap-2 d-md-block">
+                        {% if current_user.role == 'donor' %}
+                        <a href="{{ url_for('donate') }}" class="btn btn-primary btn-lg">Make Donation</a>
+                        {% endif %}
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary btn-lg">View Dashboard</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="feature-card text-center">
+                <div class="icon-circle">
+                    <i class="fas fa-utensils"></i>
+                </div>
+                <h4>Easy Donations</h4>
+                <p>Submit food donation requests with detailed information about pickup location, timing, and meal types.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature-card text-center">
+                <div class="icon-circle">
+                    <i class="fas fa-hands-helping"></i>
+                </div>
+                <h4>Verified NGOs</h4>
+                <p>Connect with verified NGOs in your area who are ready to collect and distribute donated food to those in need.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature-card text-center">
+                <div class="icon-circle">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h4>Track Impact</h4>
+                <p>Monitor your donation history and see the real impact you're making in fighting hunger in your community.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
