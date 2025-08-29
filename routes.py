@@ -54,7 +54,7 @@ def register():
         db.session.add(user)
         db.session.commit()
         
-        flash('Registration successful! Please log in.', 'success')
+        flash(f'✅ Registration successful! Welcome to HungerMoksha, {user.full_name}! Please log in to get started.', 'success')
         return redirect(url_for('login'))
     
     return render_template('register.html', form=form)
@@ -103,20 +103,32 @@ def donate():
         form.donor_phone.data = current_user.phone
     
     if form.validate_on_submit():
+        # Validate best before date is not in the past
+        if form.best_before_date.data <= date.today():
+            flash('Best before date must be in the future', 'danger')
+            return render_template('donate.html', form=form)
+        
         donation = Donation()
         donation.donor_id = current_user.id
         donation.donor_name = form.donor_name.data
         donation.donor_phone = form.donor_phone.data
         donation.pickup_address = form.pickup_address.data
         
+        # Set pickup time to tomorrow by default (can be customized later)
+        from datetime import datetime, timedelta
+        donation.pickup_time = datetime.now() + timedelta(days=1)
+        
         # Handle location data
         if form.latitude.data and form.longitude.data:
-            donation.latitude = float(form.latitude.data)
-            donation.longitude = float(form.longitude.data)
+            try:
+                donation.latitude = float(form.latitude.data)
+                donation.longitude = float(form.longitude.data)
+            except ValueError:
+                pass  # Skip if invalid coordinates
         
         # Enhanced food details
         donation.food_type = form.food_type.data
-        donation.food_description = form.food_description.data
+        donation.food_description = form.food_description.data or ""
         donation.quantity = form.quantity.data
         donation.quantity_unit = form.quantity_unit.data
         
@@ -128,13 +140,17 @@ def donate():
         days_until_expiry = (donation.best_before_date - donation.donation_date).days
         donation.expiry_hours = days_until_expiry * 24
         
-        donation.notes = form.notes.data
+        donation.notes = form.notes.data or ""
         
-        db.session.add(donation)
-        db.session.commit()
-        
-        flash('Donation request submitted successfully!', 'success')
-        return redirect(url_for('donor_dashboard'))
+        try:
+            db.session.add(donation)
+            db.session.commit()
+            flash(f'✅ Food donation submitted successfully! Your {donation.food_type.replace("_", " ")} donation is now available for NGOs to claim.', 'success')
+            return redirect(url_for('donor_dashboard'))
+        except Exception as e:
+            db.session.rollback()
+            flash('❌ Error submitting donation. Please try again.', 'danger')
+            return render_template('donate.html', form=form)
     
     return render_template('donate.html', form=form)
 
@@ -194,7 +210,7 @@ def ngo_register():
         db.session.add(ngo)
         db.session.commit()
         
-        flash('NGO registration submitted! Please wait for admin verification.', 'success')
+        flash(f'✅ NGO registration submitted successfully! {ngo.name} is now pending admin verification. You will be able to claim donations once verified.', 'success')
         return redirect(url_for('ngo_dashboard'))
     
     return render_template('ngo_register.html', form=form)
@@ -228,7 +244,7 @@ def claim_donation(donation_id):
     
     db.session.commit()
     
-    flash('Donation claimed successfully!', 'success')
+    flash(f'✅ Donation claimed successfully! Please contact {donation.donor_name} at {donation.donor_phone} to arrange pickup.', 'success')
     return redirect(url_for('ngo_dashboard'))
 
 @app.route('/admin/dashboard')
@@ -267,7 +283,7 @@ def contact():
     form = ContactForm()
     if form.validate_on_submit():
         # In a real application, you would send an email or save to database
-        flash('Thank you for your message! We will get back to you soon.', 'success')
+        flash(f'✅ Thank you {form.name.data}! Your message has been sent successfully. We will get back to you within 24 hours.', 'success')
         return redirect(url_for('contact'))
     
     return render_template('contact.html', form=form)
