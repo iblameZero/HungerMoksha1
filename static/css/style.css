@@ -1,4 +1,19 @@
 /* Custom purple theme inspired by My Yojana design */
+
+/* Remove dropdown arrows from all select elements */
+.form-select {
+    background-image: none !important;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+select {
+    background-image: none !important;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
 :root {
     --primary-purple: #6f42c1;
     --secondary-purple: #8e6dc4;
