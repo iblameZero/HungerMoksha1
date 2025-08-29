@@ -106,7 +106,8 @@ def donate():
         # Validate best before date is not in the past
         if form.best_before_date.data <= date.today():
             flash('Best before date must be in the future', 'danger')
-            return render_template('donate.html', form=form)
+            today_date = date.today().strftime('%B %d, %Y')
+            return render_template('donate.html', form=form, today_date=today_date)
         
         donation = Donation()
         donation.donor_id = current_user.id
@@ -150,9 +151,12 @@ def donate():
         except Exception as e:
             db.session.rollback()
             flash('❌ Error submitting donation. Please try again.', 'danger')
-            return render_template('donate.html', form=form)
+            today_date = date.today().strftime('%B %d, %Y')
+            return render_template('donate.html', form=form, today_date=today_date)
     
-    return render_template('donate.html', form=form)
+    # Pass today's date to the template
+    today_date = date.today().strftime('%B %d, %Y')
+    return render_template('donate.html', form=form, today_date=today_date)
 
 @app.route('/ngo/dashboard')
 @login_required

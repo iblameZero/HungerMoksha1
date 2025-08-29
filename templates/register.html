@@ -68,7 +68,7 @@
                         
                         <div class="mb-3">
                             {{ form.role.label(class="form-label") }}
-                            <select name="role" class="form-select{{ ' is-invalid' if form.role.errors else '' }}" style="background-image: url(&quot;data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e&quot;);">
+                            <select name="role" class="form-select{{ ' is-invalid' if form.role.errors else '' }}">
                                 <option value="">Select your role</option>
                                 <option value="donor" {% if form.role.data == 'donor' %}selected{% endif %}>Food Donor</option>
                                 <option value="ngo" {% if form.role.data == 'ngo' %}selected{% endif %}>NGO/Organization</option>
