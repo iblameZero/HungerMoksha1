@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sahyog - Home</title>
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="index.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Sahyog – Food Donation Platform</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Select User Type</h2>
+
+    <form id="user-select-form" class="select-form-center">
+  <label for="user-type" id="select-label">Select User Type</label>
+  <select id="user-type" required>
+    <option value="" disabled selected>--Select User Type--</option>
+    <option value="donor">Donor</option>
+    <option value="ngo">NGO</option>
+  </select>
+  <button type="submit" id="continue-btn">Continue</button>
+</form>
+
+
+    <!-- Donor detailed donation form, hidden initially -->
+    <form id="donor-form" class="hidden">
+      <h3>Donor Information & Donation Request</h3>
+      <input type="text" id="donor-name" placeholder="Full Name" required />
+      <input type="text" id="pickup-location" placeholder="Pickup Location" required />
+      <input type="datetime-local" id="pickup-time" required />
+      <input type="text" id="meal-type" placeholder="Type of Meal" required />
+      <input type="number" id="quantity" placeholder="Quantity (in units)" min="1" required />
+      <input type="date" id="best-before" required />
+      <button type="submit">Submit Donation Request</button>
+    </form>
+
+    <div id="submission-message" class="center-wrapper"></div>
+  </main>
+
+  <footer>
+    &copy; 2025 Sahyog. All rights reserved.
+  </footer>
+</body>
+</html>

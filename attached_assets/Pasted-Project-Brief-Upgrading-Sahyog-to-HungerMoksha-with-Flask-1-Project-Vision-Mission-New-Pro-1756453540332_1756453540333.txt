@@ -1,0 +1,81 @@
+Project Brief: Upgrading "Sahyog" to "HungerMoksha" with Flask
+1. Project Vision & Mission
+New Project Name: HungerMoksha
+
+Tagline: Connecting Kindness, Ending Hunger.
+
+Mission: To evolve the "Sahyog" prototype into a scalable and secure platform using a Flask backend. The platform will efficiently connect food donors with verified NGOs, minimizing food waste and fighting hunger with a superior user experience.
+
+2. Current State Analysis: "Sahyog" Prototype
+The existing "Sahyog" application is a successful client-side prototype that demonstrates the core user flows for donors and NGOs. It currently uses localStorage for all data storage, which is its primary limitation. The goal is to migrate this functionality to a robust backend.
+
+Strengths: Clear, logical user flow and a complete set of HTML pages for all essential functions.
+
+Weaknesses: No backend database, insecure authentication, and a lack of an NGO verification system.
+
+3. The Upgrade & Rebranding Path to "HungerMoksha"
+This project will address the prototype's weaknesses by building a full-stack Flask application while overhauling the UI to match the "My Yojana" aesthetic.
+
+Phase 1: UI/UX Overhaul & Rebranding
+Visual Identity:
+
+Replace the name "Sahyog" and its branding with "HungerMoksha" across all templates.
+
+Completely rewrite style.css to implement the new design system, focusing on a modern, purple-themed aesthetic inspired by the provided screenshots.
+
+Component Redesign:
+
+Re-style all forms, buttons, navigation bars, and content cards to align with the new, professional look. The current list-based dashboards will be transformed into a grid of visually appealing cards.
+
+Phase 2: Backend & Database Implementation (Flask)
+This phase focuses on building the server-side logic and replacing the localStorage system entirely.
+
+Technology Stack (Chosen):
+
+Backend Framework: Python with Flask. This provides a lightweight and powerful foundation for the web application.
+
+Database: PostgreSQL or MySQL for production. SQLite will be used during development for its simplicity.
+
+ORM: Flask-SQLAlchemy will be used to map Python objects to database tables, simplifying all database operations.
+
+Database Migrations: Flask-Migrate will be implemented to handle changes to the database schema as new features are added.
+
+Templating: The existing HTML files will be converted into Jinja2 templates to be dynamically rendered with data from the Flask backend.
+
+Database Schema:
+
+Users Table: Will store user credentials, including a securely hashed password, and a role ('donor' or 'ngo').
+
+NGO_Profiles Table: Will hold NGO-specific information, including a verification_status field.
+
+Donations Table: Will track all food donations, their status, and the relationships between donors and NGOs.
+
+Phase 3: Core Functionality Upgrade with Flask
+Secure Authentication:
+
+Implement a full user registration and login system using a library like Flask-Login to manage user sessions securely. Create routes (@app.route) for /register, /login, and /logout.
+
+NGO Verification System:
+
+Develop an admin-only interface to manage the verification_status of NGOs in the database.
+
+Protect the NGO dashboard route so that only logged-in users with the 'ngo' role and a 'Verified' status can access it.
+
+Enhanced Donation Form:
+
+Use Flask-WTF to create secure and easily validated forms for the donation submission process.
+
+Replace the static location text field with a map API, saving latitude and longitude coordinates to the database.
+
+Intelligent NGO Dashboard:
+
+Create a Flask route that queries the Donations table, filtering and ordering results based on the logged-in NGO's location and the donation status.
+
+Implement the "Claim" functionality as a route that updates the donation's status in the database and links it to the NGO's user ID.
+
+
+
+
+
+
+

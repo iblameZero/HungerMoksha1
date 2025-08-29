@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sahyog - NGO Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="ngo.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Sahyog – Food Donation Platform</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="ngo-login-section" class="center-wrapper">
+      <h2>NGO Login</h2>
+      <form id="ngo-login-form">
+        <input type="text" id="ngo-username" placeholder="Enter NGO username" required />
+        <button type="submit">Login</button>
+      </form>
+    </section>
+
+    <section id="ngo-dashboard" class="ngo-dashboard hidden">
+      <h2>NGO Dashboard</h2>
+      <p>Welcome, <span id="ngo-name"></span>!</p>
+      <h3>Donation Requests</h3>
+      <ul id="donation-list"></ul>
+      <button id="ngo-logout-btn">Logout</button>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2025 Sahyog. All rights reserved.
+  </footer>
+</body>
+</html>
