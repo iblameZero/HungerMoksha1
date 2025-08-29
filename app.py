@@ -39,7 +39,7 @@ def create_app():
     migrate.init_app(app, db)
     
     # Login manager configuration
-    login_manager.login_view = 'auth.login'
+    login_manager.login_view = 'login'
     login_manager.login_message = 'Please log in to access this page.'
     login_manager.login_message_category = 'info'
     
@@ -55,13 +55,12 @@ def create_app():
         admin = User.query.filter_by(email='admin@hungermoksha.com').first()
         if not admin:
             from werkzeug.security import generate_password_hash
-            admin = User(
-                username='admin',
-                email='admin@hungermoksha.com',
-                password_hash=generate_password_hash('admin123'),
-                role='admin',
-                verified=True
-            )
+            admin = User()
+            admin.username = 'admin'
+            admin.email = 'admin@hungermoksha.com'
+            admin.password_hash = generate_password_hash('admin123')
+            admin.role = 'admin'
+            admin.verified = True
             db.session.add(admin)
             db.session.commit()
             logging.info("Default admin user created")

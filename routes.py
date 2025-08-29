@@ -43,11 +43,10 @@ def register():
             return render_template('register.html', form=form)
         
         # Create new user
-        user = User(
-            username=form.username.data,
-            email=form.email.data,
-            role=form.role.data
-        )
+        user = User()
+        user.username = form.username.data
+        user.email = form.email.data
+        user.role = form.role.data
         user.set_password(form.password.data)
         
         db.session.add(user)
@@ -95,16 +94,15 @@ def donate():
     
     form = DonationForm()
     if form.validate_on_submit():
-        donation = Donation(
-            donor_id=current_user.id,
-            donor_name=form.donor_name.data,
-            pickup_location=form.pickup_location.data,
-            pickup_time=form.pickup_time.data,
-            meal_type=form.meal_type.data,
-            quantity=form.quantity.data,
-            best_before=form.best_before.data,
-            notes=form.notes.data
-        )
+        donation = Donation()
+        donation.donor_id = current_user.id
+        donation.donor_name = form.donor_name.data
+        donation.pickup_location = form.pickup_location.data
+        donation.pickup_time = form.pickup_time.data
+        donation.meal_type = form.meal_type.data
+        donation.quantity = form.quantity.data
+        donation.best_before = form.best_before.data
+        donation.notes = form.notes.data
         
         db.session.add(donation)
         db.session.commit()
@@ -148,14 +146,13 @@ def ngo_register():
     
     form = NGORegistrationForm()
     if form.validate_on_submit():
-        ngo = NGO(
-            user_id=current_user.id,
-            name=form.name.data,
-            registration_number=form.registration_number.data,
-            address=form.address.data,
-            phone=form.phone.data,
-            description=form.description.data
-        )
+        ngo = NGO()
+        ngo.user_id = current_user.id
+        ngo.name = form.name.data
+        ngo.registration_number = form.registration_number.data
+        ngo.address = form.address.data
+        ngo.phone = form.phone.data
+        ngo.description = form.description.data
         
         db.session.add(ngo)
         db.session.commit()
