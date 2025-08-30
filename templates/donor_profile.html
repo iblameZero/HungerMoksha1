@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Donor Profile - HungerMoksha{% endblock %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <div class="dashboard-header">
+                    <h1 class="text-white">Donor Profile</h1>
+                    <p class="text-light mb-0">Information about this food donor</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-12">
+                <div class="card dashboard-card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-user me-2"></i>{{ donor.full_name or donor.username }}</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="profile-item mb-3">
+                                    <strong><i class="fas fa-envelope me-2"></i>Email:</strong>
+                                    <span class="ms-2">{{ donor.email }}</span>
+                                </div>
+                                {% if donor.phone %}
+                                <div class="profile-item mb-3">
+                                    <strong><i class="fas fa-phone me-2"></i>Phone:</strong>
+                                    <span class="ms-2">{{ donor.phone }}</span>
+                                </div>
+                                {% endif %}
+                                {% if donor.address %}
+                                <div class="profile-item mb-3">
+                                    <strong><i class="fas fa-map-marker-alt me-2"></i>Address:</strong>
+                                    <span class="ms-2">{{ donor.address }}</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <div class="profile-item mb-3">
+                                    <strong><i class="fas fa-calendar-alt me-2"></i>Member Since:</strong>
+                                    <span class="ms-2">{{ donor.created_at.strftime('%B %Y') }}</span>
+                                </div>
+                                {% if donor.verified %}
+                                <div class="profile-item mb-3">
+                                    <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Verified Donor</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4">
+                            <a href="javascript:history.back()" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Back
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

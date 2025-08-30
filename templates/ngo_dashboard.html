@@ -79,10 +79,10 @@
                                                 Expires in {{ days_left }} days
                                             {% endif %}
                                         </small>
-                                        <a href="{{ url_for('claim_donation', donation_id=donation.id) }}" 
+                                        <a href="{{ url_for('request_donation', donation_id=donation.id) }}" 
                                            class="btn btn-primary btn-sm"
-                                           onclick="return confirm('Are you sure you want to claim this donation? You will be responsible for pickup.')">
-                                            <i class="fas fa-hand-paper me-1"></i>Claim Donation
+                                           onclick="return confirm('Are you sure you want to request this donation? The donor will be notified.')">
+                                            <i class="fas fa-paper-plane me-1"></i>Request Donation
                                         </a>
                                     </div>
                                 </div>
@@ -101,19 +101,76 @@
             </div>
         </div>
         
-        <!-- Claimed Donations -->
+        <!-- Pending Requests -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card dashboard-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-paper-plane me-2"></i>Your Requests</h5>
+                        <span class="badge bg-warning">{{ requested_donations|length }} Pending</span>
+                    </div>
+                    <div class="card-body">
+                        {% if requested_donations %}
+                        <div class="requested-donations-list">
+                            {% for donation in requested_donations %}
+                            <div class="donation-item">
+                                <div class="row align-items-center">
+                                    <div class="col-md-6">
+                                        <h6 class="mb-1">{{ donation.food_type.replace('_', ' ').title() }}</h6>
+                                        <small class="text-muted">
+                                            <i class="fas fa-user me-1"></i>{{ donation.donor_name }}
+                                            <span class="mx-2">•</span>
+                                            <a href="{{ url_for('view_donor_profile', donor_id=donation.donor_id) }}" class="text-primary text-decoration-none">
+                                                <i class="fas fa-eye me-1"></i>View Profile
+                                            </a>
+                                        </small>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <span class="badge bg-warning">Waiting for Response</span>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <small class="text-muted">
+                                            <i class="fas fa-calendar-alt me-1"></i>Requested: {{ donation.requested_at.strftime('%Y-%m-%d %H:%M') }}
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-12">
+                                        <a href="{{ url_for('cancel_request', donation_id=donation.id) }}" 
+                                           class="btn btn-outline-secondary btn-sm"
+                                           onclick="return confirm('Are you sure you want to cancel this request?')">
+                                            <i class="fas fa-times me-1"></i>Cancel Request
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-paper-plane fa-3x text-muted mb-3"></i>
+                            <h5>No Pending Requests</h5>
+                            <p class="text-muted">You haven't made any donation requests yet. Browse available donations above!</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accepted Donations -->
         <div class="row">
             <div class="col-12">
                 <div class="card dashboard-card">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0"><i class="fas fa-check-circle me-2"></i>Your Claimed Donations</h5>
-                        <span class="badge bg-info">{{ claimed_donations|length }} Claimed</span>
+                        <h5 class="mb-0"><i class="fas fa-check-circle me-2"></i>Accepted Donations</h5>
+                        <span class="badge bg-info">{{ accepted_donations|length }} Accepted</span>
                     </div>
                     <div class="card-body">
-                        {% if claimed_donations %}
-                        <div class="claimed-donations-list">
-                            {% for donation in claimed_donations %}
-                            <div class="claimed-donation-item">
+                        {% if accepted_donations %}
+                        <div class="accepted-donations-list">
+                            {% for donation in accepted_donations %}
+                            <div class="donation-item">
                                 <div class="row align-items-center">
                                     <div class="col-md-6">
                                         <h6 class="mb-1">{{ donation.food_type.replace('_', ' ').title() }}</h6>
@@ -132,8 +189,8 @@
                                         <span class="badge bg-secondary">{{ donation.quantity }} {{ donation.quantity_unit }}</span>
                                     </div>
                                     <div class="col-md-1">
-                                        {% if donation.status == 'claimed' %}
-                                            <span class="badge bg-warning">Pickup Pending</span>
+                                        {% if donation.status == 'accepted' %}
+                                            <span class="badge bg-success">Ready for Pickup</span>
                                         {% elif donation.status == 'completed' %}
                                             <span class="badge bg-success">Completed</span>
                                         {% endif %}
@@ -142,7 +199,7 @@
                                 <div class="row mt-2">
                                     <div class="col-12">
                                         <small class="text-muted">
-                                            <i class="fas fa-calendar-alt me-1"></i>Claimed: {{ donation.claimed_at.strftime('%Y-%m-%d %H:%M') }}
+                                            <i class="fas fa-calendar-alt me-1"></i>Accepted: {{ donation.claimed_at.strftime('%Y-%m-%d %H:%M') }}
                                             <span class="mx-2">•</span>
                                             <i class="fas fa-clock me-1"></i>Best before: {{ donation.best_before_date.strftime('%Y-%m-%d') }}
                                         </small>
@@ -154,8 +211,8 @@
                         {% else %}
                         <div class="text-center py-4">
                             <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
-                            <h5>No Claimed Donations</h5>
-                            <p class="text-muted">You haven't claimed any donations yet. Browse available donations above to get started!</p>
+                            <h5>No Accepted Donations</h5>
+                            <p class="text-muted">You haven't received any accepted donations yet. Request donations above to get started!</p>
                         </div>
                         {% endif %}
                     </div>

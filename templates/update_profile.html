@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Update Profile - HungerMoksha{% endblock %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-12">
+                <div class="dashboard-header">
+                    <h1 class="text-white">Update Profile</h1>
+                    <p class="text-light mb-0">Update your personal information</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <div class="card dashboard-card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-user-edit me-2"></i>Profile Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="full_name" class="form-label">Full Name</label>
+                                        <input type="text" class="form-control" id="full_name" name="full_name" 
+                                               value="{{ current_user.full_name or '' }}" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="phone" class="form-label">Phone Number</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone" 
+                                               value="{{ current_user.phone or '' }}" required>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="address" class="form-label">Address</label>
+                                <textarea class="form-control" id="address" name="address" rows="3">{{ current_user.address or '' }}</textarea>
+                            </div>
+                            
+                            {% if current_user.role == 'ngo' and current_user.ngo %}
+                            <hr class="my-4">
+                            <h6><i class="fas fa-building me-2"></i>NGO Information</h6>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="ngo_name" class="form-label">NGO Name</label>
+                                        <input type="text" class="form-control" id="ngo_name" name="ngo_name" 
+                                               value="{{ current_user.ngo.name or '' }}" required>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="description" class="form-label">NGO Description</label>
+                                <textarea class="form-control" id="description" name="description" rows="3" 
+                                          placeholder="Describe your NGO's mission and activities">{{ current_user.ngo.description or '' }}</textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="food_types_accepted" class="form-label">Food Types Accepted</label>
+                                <textarea class="form-control" id="food_types_accepted" name="food_types_accepted" rows="2" 
+                                          placeholder="e.g., Cooked meals, packaged food, fresh groceries">{{ current_user.ngo.food_types_accepted or '' }}</textarea>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-1"></i>Update Profile
+                                </button>
+                                <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

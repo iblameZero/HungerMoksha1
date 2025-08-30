@@ -50,7 +50,8 @@ class NGO(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Relationships
-    donations = db.relationship('Donation', backref='claiming_ngo', lazy=True, foreign_keys='Donation.claimed_by_ngo_id')
+    claimed_donations = db.relationship('Donation', backref='claiming_ngo', lazy=True, foreign_keys='Donation.claimed_by_ngo_id')
+    requested_donations = db.relationship('Donation', backref='requesting_ngo', lazy=True, foreign_keys='Donation.requested_by_ngo_id')
     
     def __repr__(self):
         return f'<NGO {self.name}>'
@@ -79,7 +80,9 @@ class Donation(db.Model):
     expiry_hours = db.Column(db.Integer)  # hours until expiry
     
     # Status and claiming
-    status = db.Column(db.String(20), default='available')  # available, claimed, completed, expired
+    status = db.Column(db.String(20), default='available')  # available, requested, accepted, completed, expired, cancelled
+    requested_by_ngo_id = db.Column(db.Integer, db.ForeignKey('ngos.id'), nullable=True)
+    requested_at = db.Column(db.DateTime, nullable=True)
     claimed_by_ngo_id = db.Column(db.Integer, db.ForeignKey('ngos.id'), nullable=True)
     claimed_at = db.Column(db.DateTime, nullable=True)
     completed_at = db.Column(db.DateTime, nullable=True)

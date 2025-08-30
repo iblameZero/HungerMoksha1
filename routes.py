@@ -86,7 +86,11 @@ def donor_dashboard():
         abort(403)
     
     donations = Donation.query.filter_by(donor_id=current_user.id).order_by(Donation.created_at.desc()).all()
-    return render_template('donor_dashboard.html', donations=donations)
+    
+    # Get pending requests for this donor
+    pending_requests = Donation.query.filter_by(donor_id=current_user.id, status='requested').order_by(Donation.requested_at.desc()).all()
+    
+    return render_template('donor_dashboard.html', donations=donations, pending_requests=pending_requests)
 
 @app.route('/donor/donate', methods=['GET', 'POST'])
 @login_required
@@ -178,9 +182,16 @@ def ngo_dashboard():
         Donation.best_before_date >= date.today()
     ).order_by(Donation.created_at.desc()).all()
     
-    claimed_donations = Donation.query.filter_by(claimed_by_ngo_id=ngo.id).order_by(Donation.claimed_at.desc()).all()
+    # Get requested donations by this NGO
+    requested_donations = Donation.query.filter_by(requested_by_ngo_id=ngo.id, status='requested').order_by(Donation.requested_at.desc()).all()
     
-    return render_template('ngo_dashboard.html', ngo=ngo, available_donations=available_donations, claimed_donations=claimed_donations)
+    # Get accepted donations by this NGO
+    accepted_donations = Donation.query.filter_by(claimed_by_ngo_id=ngo.id).filter(
+        Donation.status.in_(['accepted', 'completed'])
+    ).order_by(Donation.claimed_at.desc()).all()
+    
+    return render_template('ngo_dashboard.html', ngo=ngo, available_donations=available_donations, 
+                         requested_donations=requested_donations, accepted_donations=accepted_donations)
 
 @app.route('/ngo/register', methods=['GET', 'POST'])
 @login_required
@@ -219,9 +230,9 @@ def ngo_register():
     
     return render_template('ngo_register.html', form=form)
 
-@app.route('/ngo/claim/<int:donation_id>')
+@app.route('/ngo/request/<int:donation_id>')
 @login_required
-def claim_donation(donation_id):
+def request_donation(donation_id):
     if current_user.role != 'ngo':
         abort(403)
     
@@ -242,14 +253,98 @@ def claim_donation(donation_id):
         flash('This donation has expired', 'warning')
         return redirect(url_for('ngo_dashboard'))
     
-    donation.status = 'claimed'
-    donation.claimed_by_ngo_id = ngo.id
+    donation.status = 'requested'
+    donation.requested_by_ngo_id = ngo.id
+    donation.requested_at = datetime.utcnow()
+    
+    db.session.commit()
+    
+    flash(f'✅ Donation request sent! The donor will be notified and can accept or reject your request.', 'success')
+    return redirect(url_for('ngo_dashboard'))
+
+@app.route('/ngo/cancel_request/<int:donation_id>')
+@login_required
+def cancel_request(donation_id):
+    if current_user.role != 'ngo':
+        abort(403)
+    
+    ngo = NGO.query.filter_by(user_id=current_user.id).first()
+    if not ngo or not ngo.verified:
+        flash('NGO not found or not verified', 'danger')
+        return redirect(url_for('ngo_dashboard'))
+    
+    donation = Donation.query.get_or_404(donation_id)
+    if donation.status != 'requested' or donation.requested_by_ngo_id != ngo.id:
+        flash('Cannot cancel this request', 'warning')
+        return redirect(url_for('ngo_dashboard'))
+    
+    donation.status = 'available'
+    donation.requested_by_ngo_id = None
+    donation.requested_at = None
+    
+    db.session.commit()
+    
+    flash('✅ Donation request cancelled successfully', 'success')
+    return redirect(url_for('ngo_dashboard'))
+
+@app.route('/donor/accept_request/<int:donation_id>')
+@login_required
+def accept_request(donation_id):
+    if current_user.role != 'donor':
+        abort(403)
+    
+    donation = Donation.query.get_or_404(donation_id)
+    if donation.donor_id != current_user.id or donation.status != 'requested':
+        flash('Cannot accept this request', 'warning')
+        return redirect(url_for('donor_dashboard'))
+    
+    donation.status = 'accepted'
+    donation.claimed_by_ngo_id = donation.requested_by_ngo_id
     donation.claimed_at = datetime.utcnow()
     
     db.session.commit()
     
-    flash(f'✅ Donation claimed successfully! Please contact {donation.donor_name} at {donation.donor_phone} to arrange pickup.', 'success')
-    return redirect(url_for('ngo_dashboard'))
+    flash(f'✅ Request accepted! {donation.requesting_ngo.name} will contact you for pickup.', 'success')
+    return redirect(url_for('donor_dashboard'))
+
+@app.route('/donor/reject_request/<int:donation_id>')
+@login_required
+def reject_request(donation_id):
+    if current_user.role != 'donor':
+        abort(403)
+    
+    donation = Donation.query.get_or_404(donation_id)
+    if donation.donor_id != current_user.id or donation.status != 'requested':
+        flash('Cannot reject this request', 'warning')
+        return redirect(url_for('donor_dashboard'))
+    
+    donation.status = 'available'
+    donation.requested_by_ngo_id = None
+    donation.requested_at = None
+    
+    db.session.commit()
+    
+    flash('Request rejected. Donation is now available for other NGOs.', 'info')
+    return redirect(url_for('donor_dashboard'))
+
+@app.route('/donor/mark_completed/<int:donation_id>')
+@login_required
+def mark_completed(donation_id):
+    if current_user.role != 'donor':
+        abort(403)
+    
+    donation = Donation.query.get_or_404(donation_id)
+    if donation.donor_id != current_user.id or donation.status != 'accepted':
+        flash('Cannot mark this donation as completed', 'warning')
+        return redirect(url_for('donor_dashboard'))
+    
+    donation.status = 'completed'
+    donation.completed_at = datetime.utcnow()
+    
+    db.session.commit()
+    
+    flash('✅ Donation marked as completed! Thank you for helping fight hunger.', 'success')
+    return redirect(url_for('donor_dashboard'))
 
 @app.route('/admin/dashboard')
 @login_required
@@ -291,6 +386,49 @@ def contact():
         return redirect(url_for('contact'))
     
     return render_template('contact.html', form=form)
+
+# Profile viewing routes
+@app.route('/donor/profile/<int:donor_id>')
+@login_required  
+def view_donor_profile(donor_id):
+    if current_user.role != 'ngo':
+        abort(403)
+    
+    donor = User.query.get_or_404(donor_id)
+    if donor.role != 'donor':
+        abort(404)
+    
+    return render_template('donor_profile.html', donor=donor)
+
+@app.route('/ngo/profile/<int:ngo_id>')
+@login_required
+def view_ngo_profile(ngo_id):
+    if current_user.role != 'donor':
+        abort(403)
+    
+    ngo = NGO.query.get_or_404(ngo_id)
+    return render_template('ngo_profile.html', ngo=ngo)
+
+# Profile update routes
+@app.route('/profile/update', methods=['GET', 'POST'])
+@login_required
+def update_profile():
+    if request.method == 'POST':
+        current_user.full_name = request.form.get('full_name')
+        current_user.phone = request.form.get('phone')
+        current_user.address = request.form.get('address')
+        
+        if current_user.role == 'ngo' and current_user.ngo:
+            ngo = current_user.ngo
+            ngo.name = request.form.get('ngo_name')
+            ngo.description = request.form.get('description')
+            ngo.food_types_accepted = request.form.get('food_types_accepted')
+        
+        db.session.commit()
+        flash('✅ Profile updated successfully!', 'success')
+        return redirect(url_for('dashboard'))
+    
+    return render_template('update_profile.html')
 
 # API endpoint for location detection
 @app.route('/api/location', methods=['POST'])
