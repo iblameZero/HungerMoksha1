@@ -346,6 +346,28 @@ def mark_completed(donation_id):
     flash('✅ Donation marked as completed! Thank you for helping fight hunger.', 'success')
     return redirect(url_for('donor_dashboard'))
 
+@app.route('/donor/unaccept/<int:donation_id>')
+@login_required
+def unaccept_donation(donation_id):
+    if current_user.role != 'donor':
+        abort(403)
+    
+    donation = Donation.query.get_or_404(donation_id)
+    if donation.donor_id != current_user.id or donation.status != 'accepted':
+        flash('Cannot unaccept this donation', 'warning')
+        return redirect(url_for('donor_dashboard'))
+    
+    donation.status = 'available'
+    donation.claimed_by_ngo_id = None
+    donation.claimed_at = None
+    donation.requested_by_ngo_id = None
+    donation.requested_at = None
+    
+    db.session.commit()
+    
+    flash('✅ Donation unaccepted and is now available for other NGOs.', 'success')
+    return redirect(url_for('donor_dashboard'))
+
 @app.route('/admin/dashboard')
 @login_required
 def admin_dashboard():
@@ -429,6 +451,22 @@ def update_profile():
         return redirect(url_for('dashboard'))
     
     return render_template('update_profile.html')
+
+# Detailed donation view
+@app.route('/donation/<int:donation_id>')
+@login_required
+def view_donation(donation_id):
+    donation = Donation.query.get_or_404(donation_id)
+    
+    # Check permissions - only the donor or involved NGO can view
+    if (current_user.role == 'donor' and donation.donor_id != current_user.id) or \
+       (current_user.role == 'ngo' and current_user.ngo and 
+        donation.requested_by_ngo_id != current_user.ngo.id and 
+        donation.claimed_by_ngo_id != current_user.ngo.id) or \
+       (current_user.role == 'ngo' and not current_user.ngo):
+        abort(403)
+    
+    return render_template('donation_details.html', donation=donation)
 
 # API endpoint for location detection
 @app.route('/api/location', methods=['POST'])
