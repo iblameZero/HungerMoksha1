@@ -191,19 +191,22 @@
                                             {% elif donation.status == 'accepted' %}
                                                 <span class="badge bg-info">Accepted - Ready for Pickup</span>
                                                 <br><small class="text-muted">NGO: {{ donation.claiming_ngo.name }}</small>
-                                                <br><a href="{{ url_for('view_ngo_profile', ngo_id=donation.claiming_ngo.id) }}" class="btn btn-outline-primary btn-sm mt-1 me-1">
-                                                    <i class="fas fa-eye me-1"></i>View NGO Profile
-                                                </a>
-                                                <a href="{{ url_for('mark_completed', donation_id=donation.id) }}" 
-                                                   class="btn btn-success btn-sm mt-1 me-1"
-                                                   onclick="return confirm('Mark this donation as completed? This means pickup was successful.')">
-                                                    <i class="fas fa-check-circle me-1"></i>Mark Completed
-                                                </a>
-                                                <a href="{{ url_for('unaccept_donation', donation_id=donation.id) }}" 
-                                                   class="btn btn-outline-warning btn-sm mt-1"
-                                                   onclick="return confirm('Unaccept this donation? It will become available again.')">
-                                                    <i class="fas fa-undo me-1"></i>Unaccept
-                                                </a>
+                                                <div class="mt-2">
+                                                    <a href="{{ url_for('view_ngo_profile', ngo_id=donation.claiming_ngo.id) }}" class="btn btn-outline-primary btn-sm me-1 mb-1">
+                                                        <i class="fas fa-eye me-1"></i>View NGO
+                                                    </a>
+                                                    <br>
+                                                    <a href="{{ url_for('mark_completed', donation_id=donation.id) }}" 
+                                                       class="btn btn-success btn-sm me-1 mb-1"
+                                                       onclick="return confirm('Mark this donation as completed? This means pickup was successful.')">
+                                                        <i class="fas fa-check-circle me-1"></i>Complete
+                                                    </a>
+                                                    <a href="{{ url_for('unaccept_donation', donation_id=donation.id) }}" 
+                                                       class="btn btn-outline-warning btn-sm mb-1"
+                                                       onclick="return confirm('Unaccept this donation? It will become available again.')">
+                                                        <i class="fas fa-undo me-1"></i>Unaccept
+                                                    </a>
+                                                </div>
                                             {% elif donation.status == 'completed' %}
                                                 <span class="badge bg-success">Completed</span>
                                             {% else %}
